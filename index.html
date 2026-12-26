@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="Gap - Phone-first personal expense tracker for EMIs, bills, borrowings, and salary gap." />
+  <title>Gap — Personal Expense Tracker</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+
+  <!-- Bootstrap 5 CSS & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <img src="icons/icon.svg" alt="Gap" class="brand-logo" />
+        <div>
+          <h1 class="app-title mb-0">Gap</h1>
+          <div class="app-subtitle" id="currentMonthLabel">December 2026</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="Toggle theme" title="Toggle light/dark mode">
+        <i class="bi bi-moon-stars" id="themeIcon"></i>
+      </button>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="app-main">
+      <!-- HOME TAB -->
+      <section id="tab-home" class="tab-view active">
+        <!-- Gradient Balance Card -->
+        <div class="hero-card mb-3">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="hero-label">Account Balance</div>
+              <div class="hero-amount" id="homeAccountBalance">₹0</div>
+            </div>
+            <button type="button" class="btn btn-sm hero-badge border-0" id="salaryToggleBtn">
+              <i class="bi bi-plus-circle me-1"></i> Salary Received
+            </button>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-2 hero-meta">
+            <span id="homeSalaryStatus">Salary Pending: ₹0 (5th)</span>
+            <span class="badge rounded-pill hero-badge" id="homeBalanceTag">Live</span>
+          </div>
+          <div class="small mt-2 pt-2 border-top border-light border-opacity-25 hero-meta" id="homeBalanceBreakdown">
+            Opening: ₹0 · Others' held: ₹0 · Spent: ₹0
+          </div>
+          <div class="insight-strip">
+            <div class="insight-mini">
+              <div class="label">Daily Avg</div>
+              <div class="value" id="insightDailyAvg">₹0</div>
+            </div>
+            <div class="insight-mini text-center">
+              <div class="label">Transactions</div>
+              <div class="value" id="insightTxnCount">0</div>
+            </div>
+            <div class="insight-mini text-end">
+              <div class="label">Largest</div>
+              <div class="value" id="insightLargest">₹0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spending Trend Chart -->
+        <div class="surface-card mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="section-title mb-0"><i class="bi bi-graph-up me-1 text-primary"></i> Spending Trend</h2>
+            <span class="small fw-semibold text-primary" id="trendRangeLabel">₹0 peak</span>
+          </div>
+          <div class="trend-chart-wrap" id="spendingTrendChart"></div>
+        </div>
+
+        <!-- Monthly Obligations Grid (Others' EMIs + Personal EMIs + Bills = Total) -->
+        <div class="surface-card mb-3">
+          <h2 class="section-title mb-2"><i class="bi bi-grid-1x2 me-1 text-primary"></i> Monthly Summary</h2>
+          <div class="row g-2">
+            <div class="col-6">
+              <div class="detail-box h-100">
+                <div class="label">Others' EMIs (<span id="sumOthersCount">0</span>)</div>
+                <div class="value" id="sumOthersTotal">₹0</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="detail-box h-100">
+                <div class="label">Personal EMIs (<span id="sumPersonalCount">0</span>)</div>
+                <div class="value" id="sumPersonalTotal">₹0</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="detail-box h-100">
+                <div class="label">Bills &amp; Recharge (<span id="sumBillsCount">0</span>)</div>
+                <div class="value" id="sumBillsTotal">₹0</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="detail-box h-100" style="background: rgba(91, 99, 241, 0.12); border: 1px solid rgba(91, 99, 241, 0.25);">
+                <div class="label text-primary fw-semibold">Grand Monthly Total</div>
+                <div class="value text-primary" id="sumGrandTotal">₹0</div>
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="detail-box d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="label" id="homeLeftLabel">Projected Budget Left (after salary)</div>
+                  <div class="small text-muted">Salary − Personal EMIs − Bills − Savings − Spent</div>
+                </div>
+                <div class="value fs-6" id="homeLeftAmount">₹0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colour Tiles -->
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="stat-tile tile-emi">
+              <div class="tile-icon"><i class="bi bi-bank"></i></div>
+              <div class="tile-label">EMIs</div>
+              <div class="tile-value" id="tileEmi">₹0</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="stat-tile tile-bills">
+              <div class="tile-icon"><i class="bi bi-receipt"></i></div>
+              <div class="tile-label">Bills &amp; Recharge</div>
+              <div class="tile-value" id="tileBills">₹0</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="stat-tile tile-spent">
+              <div class="tile-icon"><i class="bi bi-wallet2"></i></div>
+              <div class="tile-label">Spent</div>
+              <div class="tile-value" id="tileSpent">₹0</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="stat-tile tile-save">
+              <div class="tile-icon"><i class="bi bi-piggy-bank"></i></div>
+              <div class="tile-label">Savings Target</div>
+              <div class="tile-value" id="tileSave">₹0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today Card -->
+        <div class="surface-card mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="section-title mb-0"><i class="bi bi-sun me-1"></i> Today</h2>
+            <span class="small fw-semibold" id="todayStatusBadge"></span>
+          </div>
+          <div class="d-flex justify-content-between align-items-end mb-2">
+            <div>
+              <div class="small text-secondary">Spent today</div>
+              <div class="fs-5 fw-bold" id="todaySpent">₹0</div>
+            </div>
+            <div class="text-end">
+              <div class="small text-secondary">Daily limit</div>
+              <div class="fs-5 fw-bold" id="todayLimit">₹0</div>
+            </div>
+          </div>
+          <div class="progress today-progress" role="progressbar" aria-label="Today's spending progress">
+            <div class="progress-bar" id="todayProgressBar" style="width: 0%"></div>
+          </div>
+          <div class="small text-secondary mt-2" id="todayDaysLeft">0 days left in month</div>
+        </div>
+
+        <!-- Gap Card -->
+        <div class="surface-card gap-card mb-3">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h2 class="section-title mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Next Month Gap</h2>
+              <div class="small text-secondary">Shortfall before salary day</div>
+            </div>
+            <div class="gap-amount" id="gapAmount">₹0</div>
+          </div>
+          <div class="d-flex justify-content-between small text-secondary mb-2">
+            <span>Early EMIs &amp; bills: <strong id="gapDueTotal">₹0</strong></span>
+            <span>Kept aside: <strong id="gapAside">₹0</strong></span>
+          </div>
+          <div class="day-strip" id="dayStrip" aria-label="Days 1 to 14 due strip"></div>
+          <div class="d-flex gap-3 mt-2 small text-secondary">
+            <span><span class="strip-dot dot-due"></span> Due</span>
+            <span><span class="strip-dot dot-sal"></span> Salary day</span>
+          </div>
+        </div>
+
+        <!-- Others' EMIs Status -->
+        <div class="surface-card mb-3" id="homeCollectCard">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="section-title mb-0"><i class="bi bi-people me-1"></i> Others' EMIs</h2>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-nav="emis">Manage</button>
+          </div>
+          <div id="homeCollectList"></div>
+        </div>
+
+        <!-- To Repay -->
+        <div class="surface-card mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="section-title mb-0"><i class="bi bi-arrow-left-right me-1"></i> To Repay</h2>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-nav="borrowed">View all</button>
+          </div>
+          <div id="homeToRepayList"></div>
+        </div>
+      </section>
+
+      <!-- SPEND TAB -->
+      <section id="tab-spend" class="tab-view">
+        <div class="surface-card mb-3">
+          <h2 class="section-title mb-3"><i class="bi bi-plus-circle me-1"></i> Quick Expense</h2>
+          <form id="expenseForm" autocomplete="off">
+            <div class="row g-2">
+              <div class="col-6">
+                <label for="expAmount" class="form-label small mb-1">Amount (₹)</label>
+                <input type="number" class="form-control" id="expAmount" min="0.01" step="0.01" placeholder="0" required />
+              </div>
+              <div class="col-6">
+                <label for="expCategory" class="form-label small mb-1">Category</label>
+                <select class="form-select" id="expCategory" required>
+                  <option value="Food">Food</option>
+                  <option value="Travel">Travel</option>
+                  <option value="Groceries">Groceries</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Health">Health</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Family">Family</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1">Payment Mode</label>
+                <div class="btn-group w-100" role="group" aria-label="Payment mode">
+                  <input type="radio" class="btn-check" name="expMode" id="modeUpi" value="UPI" checked />
+                  <label class="btn btn-outline-primary btn-sm" for="modeUpi">UPI</label>
+                  <input type="radio" class="btn-check" name="expMode" id="modeCash" value="Cash" />
+                  <label class="btn btn-outline-primary btn-sm" for="modeCash">Cash</label>
+                </div>
+              </div>
+              <div class="col-6">
+                <label for="expDate" class="form-label small mb-1">Date</label>
+                <input type="date" class="form-control" id="expDate" required />
+              </div>
+              <div class="col-12">
+                <label for="expNote" class="form-label small mb-1">Note</label>
+                <input type="text" class="form-control" id="expNote" placeholder="Optional note (e.g., Lunch)" maxlength="80" />
+              </div>
+              <div class="col-12 mt-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                  <i class="bi bi-check2-circle me-1"></i> Add Expense
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="surface-card mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="section-title mb-0">Category Totals</h2>
+            <span class="small fw-semibold text-primary" id="spendMonthTotal">₹0</span>
+          </div>
+          <div id="categoryBreakdown"></div>
+        </div>
+
+        <!-- Current Month Expense List -->
+        <div class="surface-card mb-2">
+          <h2 class="section-title mb-2">This Month's Expenses</h2>
+          <div id="expenseList"></div>
+        </div>
+      </section>
+
+      <!-- EMIS & BILLS TAB -->
+      <section id="tab-emis" class="tab-view">
+        <!-- EMIs Header -->
+        <div class="surface-card mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h2 class="section-title mb-0"><i class="bi bi-bank me-1"></i> EMIs</h2>
+              <div class="small text-secondary">Personal monthly total: <strong id="emiMonthlyTotal">₹0</strong></div>
+              <div class="small text-primary fw-semibold">Combined total (incl. others): <strong id="emiCombinedTotal">₹0</strong></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="addEmiBtn">
+              <i class="bi bi-plus-lg"></i> Add EMI
+            </button>
+          </div>
+          <div id="emiList"></div>
+        </div>
+
+        <!-- Bills & Recharge -->
+        <div class="surface-card mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h2 class="section-title mb-0"><i class="bi bi-receipt me-1"></i> Bills &amp; Recharge</h2>
+              <div class="small text-secondary">Monthly total: <strong id="billsMonthlyTotal">₹0</strong></div>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="addBillBtn">
+              <i class="bi bi-plus-lg"></i> Add Bill
+            </button>
+          </div>
+          <div id="billList"></div>
+        </div>
+      </section>
+
+      <!-- BORROWED TAB -->
+      <section id="tab-borrowed" class="tab-view">
+        <div class="surface-card mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <h2 class="section-title mb-0"><i class="bi bi-arrow-left-right me-1"></i> Borrowed</h2>
+              <div class="small text-secondary">Open total: <strong id="borrowedOpenTotal">₹0</strong></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="addLoanBtn">
+              <i class="bi bi-plus-lg"></i> Add
+            </button>
+          </div>
+          <div id="openLoanList" class="mt-3"></div>
+        </div>
+
+        <div class="surface-card mb-2">
+          <h2 class="section-title mb-2">Repaid History</h2>
+          <div id="repaidLoanList"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section id="tab-settings" class="tab-view">
+        <div class="surface-card mb-3">
+          <h2 class="section-title mb-3"><i class="bi bi-sliders me-1"></i> Monthly Settings</h2>
+          <form id="settingsForm" autocomplete="off">
+            <div class="mb-3">
+              <label for="setOpeningBal" class="form-label small mb-1">Opening / Basic Account Balance (₹)</label>
+              <input type="number" class="form-control" id="setOpeningBal" step="1" required />
+              <div class="form-text">Your current bank balance before salary and others' EMIs are added.</div>
+            </div>
+            <div class="mb-3">
+              <label for="setSalary" class="form-label small mb-1">Monthly Salary (₹)</label>
+              <input type="number" class="form-control" id="setSalary" min="0" step="1" required />
+            </div>
+            <div class="mb-3">
+              <label for="setSalDay" class="form-label small mb-1">Salary Day (1 to 28)</label>
+              <input type="number" class="form-control" id="setSalDay" min="1" max="28" step="1" required />
+            </div>
+            <div class="mb-3">
+              <label for="setSave" class="form-label small mb-1">Savings Target (₹)</label>
+              <input type="number" class="form-control" id="setSave" min="0" step="1" required />
+            </div>
+            <div class="mb-3">
+              <label for="setAside" class="form-label small mb-1">Kept Aside for Next Month's Early EMIs (₹)</label>
+              <input type="number" class="form-control" id="setAside" min="0" step="1" required />
+              <div class="form-text">Reduces the calculated shortfall (Gap) before next salary day.</div>
+            </div>
+            <div class="mb-3">
+              <label for="setStartMonth" class="form-label small mb-1">Start Month</label>
+              <input type="month" class="form-control" id="setStartMonth" required />
+              <div class="form-text">If set to next month, the dashboard previews and plans for that month while you add your EMIs, bills, and borrowings.</div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">
+              <i class="bi bi-save me-1"></i> Save Settings
+            </button>
+          </form>
+        </div>
+
+        <div class="surface-card mb-3">
+          <h2 class="section-title mb-2"><i class="bi bi-shield-check me-1"></i> Backup &amp; Restore</h2>
+          <p class="small text-secondary mb-3">Data is saved locally in this browser. Export a JSON backup regularly.</p>
+          <div class="d-grid gap-2">
+            <button type="button" class="btn btn-outline-primary" id="exportBtn">
+              <i class="bi bi-download me-1"></i> Export JSON Backup
+            </button>
+            <label class="btn btn-outline-secondary mb-0" for="importFile">
+              <i class="bi bi-upload me-1"></i> Restore JSON Backup
+            </label>
+            <input type="file" id="importFile" accept=".json,application/json" class="d-none" />
+          </div>
+        </div>
+
+        <div class="surface-card mb-2">
+          <h2 class="section-title mb-2"><i class="bi bi-phone me-1"></i> App Info</h2>
+          <div class="small text-secondary">
+            <div><strong>Gap v1.0</strong> — Offline-ready PWA</div>
+            <div id="installHint" class="mt-1">Add to Home Screen from your browser menu to use like a native app.</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-primary mt-2 d-none" id="installPwaBtn">
+            <i class="bi bi-plus-square me-1"></i> Install App
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-tab active" data-nav="home">
+        <i class="bi bi-house-door-fill"></i>
+        <span>Home</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav="spend">
+        <i class="bi bi-wallet2"></i>
+        <span>Spend</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav="emis">
+        <i class="bi bi-bank"></i>
+        <span>EMIs</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav="borrowed">
+        <i class="bi bi-arrow-left-right"></i>
+        <span>Borrowed</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav="settings">
+        <i class="bi bi-gear-fill"></i>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- EMI Add/Edit Modal -->
+  <div class="modal fade" id="emiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="emiForm" autocomplete="off">
+          <div class="modal-header">
+            <h5 class="modal-title" id="emiModalTitle">Add EMI</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="emiId" />
+            <div class="mb-2">
+              <label for="emiName" class="form-label small mb-1">Name</label>
+              <input type="text" class="form-control" id="emiName" placeholder="e.g., Bike Loan" required />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="emiLoan" class="form-label small mb-1">Loan Amount (₹)</label>
+                <input type="number" class="form-control" id="emiLoan" min="1" step="1" required />
+              </div>
+              <div class="col-6">
+                <label for="emiAmt" class="form-label small mb-1">Monthly EMI (₹)</label>
+                <input type="number" class="form-control" id="emiAmt" min="1" step="1" required />
+              </div>
+            </div>
+            <div class="mb-2">
+              <label for="emiDay" class="form-label small mb-1">Due Day (1 to 28)</label>
+              <input type="number" class="form-control" id="emiDay" min="1" max="28" step="1" required />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="emiFirst" class="form-label small mb-1">First EMI Month</label>
+                <input type="month" class="form-control" id="emiFirst" required />
+              </div>
+              <div class="col-6">
+                <label for="emiLast" class="form-label small mb-1">Last EMI Month</label>
+                <input type="month" class="form-control" id="emiLast" required />
+              </div>
+            </div>
+            <div class="form-check mt-2">
+              <input class="form-check-input" type="checkbox" id="emiForOther" />
+              <label class="form-check-label small" for="emiForOther">
+                Taken for someone else (they pay me monthly)
+              </label>
+            </div>
+            <div class="mt-2 d-none" id="emiPersonGroup">
+              <label for="emiPersonName" class="form-label small mb-1">Person Name</label>
+              <input type="text" class="form-control" id="emiPersonName" placeholder="Who should pay this EMI?" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save EMI</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMI Detail Modal -->
+  <div class="modal fade" id="emiDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="emiDetailTitle">EMI Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="emiDetailBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger me-auto" id="emiDetailDeleteBtn">
+            <i class="bi bi-trash"></i> Delete
+          </button>
+          <button type="button" class="btn btn-primary" id="emiDetailEditBtn">
+            <i class="bi bi-pencil"></i> Edit
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bill Add/Edit Modal -->
+  <div class="modal fade" id="billModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="billForm" autocomplete="off">
+          <div class="modal-header">
+            <h5 class="modal-title" id="billModalTitle">Add Bill</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="billId" />
+            <div class="mb-2">
+              <label for="billCat" class="form-label small mb-1">Category</label>
+              <select class="form-select" id="billCat">
+                <option value="Bill">Monthly Bill</option>
+                <option value="Mobile Recharge">Mobile Recharge</option>
+                <option value="Broadband">Broadband / Wi-Fi</option>
+                <option value="DTH / OTT">DTH / OTT</option>
+                <option value="Utility">Electricity / Water</option>
+                <option value="Pending Due">Pending / Committee Due</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="mb-2">
+              <label for="billName" class="form-label small mb-1">Name</label>
+              <input type="text" class="form-control" id="billName" placeholder="e.g., Jio Recharge" required />
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="billAmt" class="form-label small mb-1">Amount (₹)</label>
+                <input type="number" class="form-control" id="billAmt" min="1" step="1" required />
+              </div>
+              <div class="col-6" id="billDayGroup">
+                <label for="billDay" class="form-label small mb-1">Due Day (1 to 28)</label>
+                <input type="number" class="form-control" id="billDay" min="1" max="28" step="1" required />
+              </div>
+            </div>
+            <div class="row g-2 d-none" id="billRechargeGroup">
+              <div class="col-6">
+                <label for="billLastDate" class="form-label small mb-1">Last Recharge Date</label>
+                <input type="date" class="form-control" id="billLastDate" />
+              </div>
+              <div class="col-6">
+                <label for="billValidity" class="form-label small mb-1">Validity (Days)</label>
+                <input type="number" class="form-control" id="billValidity" min="1" max="365" step="1" value="28" />
+              </div>
+              <div class="col-12">
+                <div class="small text-primary fw-semibold" id="billNextDatePreview"></div>
+              </div>
+            </div>
+            <div class="row g-2 d-none" id="billWeekdayGroup">
+              <div class="col-6">
+                <label for="billWeekOfMonth" class="form-label small mb-1">Which Week</label>
+                <select class="form-select" id="billWeekOfMonth">
+                  <option value="1">1st</option>
+                  <option value="2">2nd</option>
+                  <option value="3">3rd</option>
+                  <option value="4">4th</option>
+                  <option value="5">Last</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label for="billWeekday" class="form-label small mb-1">Day of Week</label>
+                <select class="form-select" id="billWeekday">
+                  <option value="5">Friday</option>
+                  <option value="6">Saturday</option>
+                  <option value="0">Sunday</option>
+                  <option value="1">Monday</option>
+                  <option value="2">Tuesday</option>
+                  <option value="3">Wednesday</option>
+                  <option value="4">Thursday</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <div class="small text-primary fw-semibold" id="billWeekdayPreview"></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Bill</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Borrowing Add/Edit Modal -->
+  <div class="modal fade" id="loanModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="loanForm" autocomplete="off">
+          <div class="modal-header">
+            <h5 class="modal-title" id="loanModalTitle">Add Borrowing</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="loanId" />
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="loanWho" class="form-label small mb-1">Lender</label>
+                <input type="text" class="form-control" id="loanWho" placeholder="Friend / Name" required />
+              </div>
+              <div class="col-6">
+                <label for="loanAmt" class="form-label small mb-1">Amount (₹)</label>
+                <input type="number" class="form-control" id="loanAmt" min="1" step="1" required />
+              </div>
+            </div>
+            <div class="mb-2">
+              <label for="loanReason" class="form-label small mb-1">Reason</label>
+              <input type="text" class="form-control" id="loanReason" placeholder="e.g., Early EMI" />
+            </div>
+            <div class="mb-2">
+              <label for="loanDue" class="form-label small mb-1">Repay-by Date</label>
+              <input type="date" class="form-control" id="loanDue" required />
+            </div>
+            <div class="mb-2">
+              <label for="loanNote" class="form-label small mb-1">Note</label>
+              <input type="text" class="form-control" id="loanNote" placeholder="Optional note" />
+            </div>
+            <div class="form-check mt-2">
+              <input class="form-check-input" type="checkbox" id="loanForBills" />
+              <label class="form-check-label small" for="loanForBills">
+                Used to pay EMIs or bills
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1090">
+    <div id="appToast" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="polite" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="appToastMsg">Saved</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- App Scripts -->
+  <script src="js/storage.js"></script>
+  <script src="js/calc.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
